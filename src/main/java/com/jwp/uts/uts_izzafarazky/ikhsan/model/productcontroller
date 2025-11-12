@@ -1,44 +1,55 @@
-src/main/java/com/jwp/uts/uts_izzafarazky/ikhsan/controller/ProductController.java
 package com.jwp.uts.uts_izzafarazky.ikhsan.controller;
 
 import com.jwp.uts.uts_izzafarazky.ikhsan.model.Product;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @RestController
 @RequestMapping("/products")
 public class ProductController {
 
-    private List<Product> products = new ArrayList<>();
+    private final List<Product> products = new ArrayList<>();
     private int nextId = 1;
 
+    // ✅ GET /products → Menampilkan semua data
     @GetMapping
     public List<Product> getAllProducts() {
         return products;
     }
 
+    // ✅ POST /products → Menambahkan data baru
     @PostMapping
-    public String addProduct(@RequestBody Product product) {
-        if (product.getName() == null || product.getName().isEmpty() ||
-            product.getCategory() == null || product.getCategory().isEmpty() ||
+    public ResponseEntity<?> addProduct(@RequestBody Product product) {
+        // Validasi input
+        if (product.getName() == null || product.getName().trim().isEmpty() ||
+            product.getCategory() == null || product.getCategory().trim().isEmpty() ||
             product.getPrice() <= 0) {
-            return "All fields must be filled and price must be > 0";
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("All fields (name, category, price) must be filled and price > 0");
         }
 
+        // Auto increment ID
         product.setId(nextId++);
         products.add(product);
-        return "Product added successfully with ID: " + product.getId();
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(product);
     }
 
+    // ✅ GET /products/{id} → Melihat 1 data berdasarkan ID
     @GetMapping("/{id}")
-    public Object getProductById(@PathVariable int id) {
-        for (Product product : products) {
-            if (product.getId() == id) {
-                return product;
-            }
+    public ResponseEntity<?> getProductById(@PathVariable int id) {
+        Optional<Product> productOpt = products.stream()
+                .filter(p -> p.getId() == id)
+                .findFirst();
+
+        if (productOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Product not found");
         }
-        return "Product not found";
+
+        return ResponseEntity.ok(productOpt.get());
     }
 }
